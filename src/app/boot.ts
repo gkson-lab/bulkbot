@@ -77,7 +77,7 @@ export async function loadVision() {
   }
   if (settings.value.useOcr) void startOcr();
   // cards from sets newer than the index: embed them on-device
-  setTimeout(() => void extendIndexInBackground((n) => (indexState.value = { ...indexState.value, message: `+${n} new cards indexed on device` })), 4000);
+  setTimeout(() => void extendIndexInBackground((n) => n > 0 && (indexState.value = { ...indexState.value, message: `${indexState.value.message?.split(' · ')[0]} · +${n} new cards indexed on device` })), 4000);
 }
 
 export async function startOcr() {
