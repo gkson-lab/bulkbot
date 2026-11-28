@@ -84,31 +84,7 @@ pokemontcg.io rate limits. Everything is cached in `.cache/`: API responses (20 
 pokemontcg.io is often flaky, so requests are paced and retried, and the last good copy of each set is kept. Card
 ids are TCGdex ids so they never change when one API has a bad day.
 
-## Deploy for free
 
-### GitHub Pages (recommended, fully automatic)
-
-1. Push this repo to GitHub.
-2. Under **Settings → Pages**, set **Source** to **GitHub Actions**.
-3. Optional: add a `POKEMONTCG_API_KEY` repository secret.
-4. Push to `main`, or run the **Build card data and deploy** workflow by hand.
-
-`.github/workflows/deploy.yml` builds the catalog and index (cached between runs), runs the tests, builds the app
-and publishes it to `https://<user>.github.io/<repo>/`. It runs again **every Monday** to refresh prices and pick up
-new sets. The app uses relative paths, so it works under a project subpath. `.github/workflows/ci.yml` type-checks,
-tests and builds every pull request.
-
-### Vercel / Netlify
-
-Import the repo; `vercel.json` / `netlify.toml` are included (`npm run build` → `dist`). Building the card data on
-their build machines is slow, so point the app at the data your GitHub Pages deploy already publishes:
-
-```
-VITE_DATA_BASE=https://<user>.github.io/<repo>/data/
-```
-
-GitHub Pages sends CORS headers, so this works out of the box. Or run `npm run build:data` locally before
-`npm run build` and deploy `dist/` with the host's CLI.
 
 ## How new sets get added automatically
 
