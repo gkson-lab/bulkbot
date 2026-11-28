@@ -6,10 +6,39 @@ import type { CardFull, CardPrices, CardRecord, CatalogManifest, SetInfo } from 
 import { db, kvGet, kvSet } from './db';
 
 /**
- * Where the catalog + index live. Same origin by default; set VITE_DATA_BASE at build time to load
- * them from another host (e.g. a Vercel/Netlify deploy reading the GitHub Pages data build).
+ * Where the catalog + index live. Same origin by default (the GitHub Pages build ships them);
+ * VITE_DATA_BASE overrides it at build time. App-only deploys (Vercel/Netlify without a data
+ * build) automatically fall back to the public GitHub Pages data build.
  */
-export const DATA_BASE = (import.meta.env.VITE_DATA_BASE as string | undefined)?.replace(/\/?$/, '/') ?? new URL('data/', document.baseURI).href;
+const PRIMARY_BASE = (import.meta.env.VITE_DATA_BASE as string | undefined)?.replace(/\/?$/, '/') ?? new URL('data/', document.baseURI).href;
+const FALLBACK_BASE = ((import.meta.env.VITE_DATA_FALLBACK as string | undefined) ?? 'https://gkson-lab.github.io/bulkbot/data/').replace(/\/?$/, '/');
+
+export class DataMissingError extends Error {}
+
+let resolvedBase: string | null = null;
+
+/** Finds a data build that actually exists (hosts often answer 200 + index.html for missing files). */
+export async function dataBase(): Promise<string> {
+  if (resolvedBase) return resolvedBase;
+  const tried: string[] = [];
+  for (const base of [...new Set([PRIMARY_BASE, FALLBACK_BASE])]) {
+    tried.push(base);
+    try {
+      const res = await fetch(`${base}manifest.json`, { cache: 'no-cache' });
+      if (!res.ok) continue;
+      const json = (await res.json()) as Partial<CatalogManifest>;
+      if (!json || typeof json.cardCount !== 'number') continue;
+      resolvedBase = base;
+      return base;
+    } catch {
+      /* offline, CORS or not JSON: try the next one */
+    }
+  }
+  if (!navigator.onLine) throw new Error('offline');
+  throw new DataMissingError(
+    "The card database isn't published yet. If you just deployed, wait for the \"Build card data and deploy\" GitHub workflow to finish, then reload.",
+  );
+}
 
 const cards = new Map<string, CardRecord>();
 const sets = new Map<string, SetInfo>();
@@ -75,6 +104,7 @@ export interface SyncProgress {
  * so a weekly price refresh is a few hundred KB and new sets arrive without an app update.
  */
 export async function syncStaticCatalog(onProgress?: (p: SyncProgress) => void): Promise<{ changed: boolean; newSets: number }> {
+  const DATA_BASE = await dataBase();
   const manifest = await fetchJson<CatalogManifest>(`${DATA_BASE}manifest.json`);
   const prev = (await kvGet<CatalogManifest>('catalogManifest')) ?? null;
   const prevSet = new Map(prev?.sets.map((s) => [s.id, s.hash]) ?? []);

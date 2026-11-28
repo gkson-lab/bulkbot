@@ -396,4 +396,10 @@ export class Scanner {
   }
 }
 
-const DEBUG = typeof location !== 'undefined' && /[?&#]debug\b/.test(location.href + (globalThis.localStorage?.getItem?.('bulkbotDebug') ? '&debug' : ''));
+const DEBUG = (() => {
+  try {
+    return /[?&#]debug\b/.test(location.href) || !!globalThis.localStorage?.getItem('bulkbotDebug');
+  } catch {
+    return false; // storage access can throw when cookies/site data are blocked
+  }
+})();

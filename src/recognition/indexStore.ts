@@ -1,7 +1,7 @@
 // Loads the prebuilt visual index (downloaded once, kept in IndexedDB) and extends it on-device
 // with cards from sets newer than the index build.
 import { db, kvGet, kvSet } from '../data/db';
-import { DATA_BASE, allSets, setCards } from '../data/catalog';
+import { allSets, dataBase, setCards } from '../data/catalog';
 import { MODEL_H, MODEL_W, resizeRgbaToRgbFloat } from '../shared/preprocess';
 import { deserializeProjection } from '../shared/projection';
 import type { IndexManifest } from '../shared/types';
@@ -45,15 +45,21 @@ async function cachedBinary(key: string, url: string, onBytes?: (n: number) => v
 
 export async function loadIndex(onProgress?: (f: number) => void): Promise<VectorIndex> {
   let manifest: IndexManifest | undefined;
+  let DATA_BASE = '';
+  let missing: Error | null = null;
   try {
+    DATA_BASE = await dataBase();
     const res = await fetch(`${DATA_BASE}index/manifest.json`, { cache: 'no-cache' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     manifest = (await res.json()) as IndexManifest;
     await kvSet('indexManifest', manifest);
-  } catch {
+  } catch (e) {
+    missing = e as Error;
     manifest = await kvGet<IndexManifest>('indexManifest'); // offline: last known index
   }
-  if (!manifest) throw new Error('No card index available yet. Connect to the internet once to download it.');
+  if (!manifest) {
+    throw new Error(missing && missing.message !== 'offline' ? missing.message : 'No card index on this device yet. Connect to the internet once to download it.');
+  }
   const totalBytes = manifest.count * manifest.dims + manifest.count * 4;
   let vecBytes = 0;
   const [vecBuf, scaleBuf, idsBuf, projBuf] = await Promise.all([

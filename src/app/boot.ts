@@ -1,6 +1,6 @@
 // Startup orchestration. The UI renders immediately; heavy assets (model, index, OCR, catalog)
 // stream in the background and are cached for offline use.
-import { catalogReady, cardCount, loadLocalCatalog, syncStaticCatalog } from '../data/catalog';
+import { DataMissingError, catalogReady, cardCount, loadLocalCatalog, syncStaticCatalog } from '../data/catalog';
 import { requestPersistence } from '../data/db';
 import { syncNewSets } from '../data/live';
 import { backendName, loadEmbedder } from '../recognition/embedder';
@@ -39,7 +39,8 @@ export async function syncCatalog() {
     if (r.changed) catalogVersion.value++;
     if (hadCards && r.newSets > 0) toast(`${r.newSets} new set${r.newSets > 1 ? 's' : ''} added`, { tone: 'success' });
   } catch (e) {
-    if (!catalogReady()) catalogState.value = { state: 'error', progress: 0, message: `Could not download the card database (${(e as Error).message}).` };
+    if (!catalogReady())
+      catalogState.value = { state: 'error', progress: 0, message: e instanceof DataMissingError ? e.message : `Could not download the card database (${(e as Error).message}).` };
   }
   // sets released after the snapshot: straight from the APIs
   try {

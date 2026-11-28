@@ -5,6 +5,8 @@ import { toast } from './app/state';
 import './styles/app.css';
 
 render(<App />, document.getElementById('app')!);
+(window as unknown as { __bulkbotMounted?: boolean }).__bulkbotMounted = true;
+document.getElementById('boot')?.remove();
 
 if (/[?&]debug\b/.test(location.search)) {
   // debugging hooks for the e2e tests / console
