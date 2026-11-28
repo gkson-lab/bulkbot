@@ -260,7 +260,7 @@ function Row({ v, name }: { v: ScanView; name?: string }) {
         </div>
       </div>
       <div class="val">
-        {formatMoney(v.total, v.quote.currency)}
+        {v.quote.hasPrice || v.quote.bulkFloored ? formatMoney(v.total, v.quote.currency) : <span class="muted">no price</span>}
         <small>
           {v.scan.qty > 1 ? `${formatMoney(v.quote.unit, v.quote.currency)} ea` : v.quote.bulkFloored ? 'bulk rate' : v.quote.estimated ? 'est.' : ''}
         </small>

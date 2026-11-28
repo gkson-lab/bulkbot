@@ -9,7 +9,6 @@
 import { orderQuad, quadArea, quadDelta, type Pt, type Quad } from './homography';
 
 export const CARD_ASPECT = 63 / 88; // 0.716
-const DEBUG_DETECT = typeof process !== 'undefined' && !!process.env?.DEBUG_DETECT;
 
 export interface Detection {
   quad: Quad;
@@ -448,7 +447,6 @@ export function detectFromEdges(edges: Edges, rgba: Uint8Array | Uint8ClampedArr
   const maxArea = (opts.maxAreaFrac ?? 0.97) * frameArea;
   const minSide = Math.sqrt(minArea * CARD_ASPECT);
   const lines = houghLines(edges, 36, Math.max(8, minSide * 0.25));
-  if (DEBUG_DETECT) console.log('lines', lines.length, lines.slice(0, 12).map((l) => `${((l.theta * 180) / Math.PI).toFixed(0)}deg r${l.rho.toFixed(0)} v${l.votes.toFixed(1)}`).join(' | '));
   if (lines.length < 4) return null;
 
   // near-parallel pairs, separated by at least a short card side

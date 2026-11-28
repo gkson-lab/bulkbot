@@ -303,7 +303,7 @@ function Tray({ onUndo }: { onUndo: () => void }) {
               {card?.img ? <img src={card.img} alt="" loading={i > 6 ? 'lazy' : 'eager'} draggable={false} /> : <div class="ph" />}
               {v.scan.qty > 1 && <span class="qty">×{v.scan.qty}</span>}
               {v.scan.confidence < 0.75 && <span class="unsure">?</span>}
-              {formatMoney(v.quote.unit, v.quote.currency)}
+              {v.quote.hasPrice || v.quote.bulkFloored ? formatMoney(v.quote.unit, v.quote.currency) : '—'}
             </button>
           );
         })}

@@ -50,6 +50,8 @@ export interface PriceQuote {
   rarityClass: RarityClass;
   /** where the TCGplayer number came from */
   src?: 'ptcg' | 'tcgdex';
+  /** false when no source has any price for this card */
+  hasPrice: boolean;
 }
 
 export function rarityClass(rarity: string | undefined, finish: Finish): RarityClass {
@@ -166,7 +168,7 @@ export function quote(card: CardFull, sel: VariantSelection, cond: Condition, s:
   const cls = rarityClass(card.rarity, sel.finish);
   const currency = s.source === 'tcgplayer' ? 'USD' : 'EUR';
   const condMult = s.condition[cond] ?? 1;
-  let q: PriceQuote = { currency, estimated: false, rawUnit: 0, unit: 0, bulkFloored: false, isHit: false, rarityClass: cls };
+  let q: PriceQuote = { currency, estimated: false, rawUnit: 0, unit: 0, bulkFloored: false, isHit: false, rarityClass: cls, hasPrice: false };
   if (r) {
     const m = r.mult;
     if (s.source === 'tcgplayer' && r.v.tcg) {
@@ -180,6 +182,7 @@ export function quote(card: CardFull, sel: VariantSelection, cond: Condition, s:
     q.estimateNote = r.note;
   }
   const base = q.market ?? q.mid ?? q.low ?? 0;
+  q.hasPrice = base > 0;
   q.rawUnit = Math.round(base * condMult * 100) / 100;
   q.unit = q.rawUnit;
   if (s.bulkFloor.enabled && q.rawUnit < s.bulkFloor.threshold) {

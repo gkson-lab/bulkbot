@@ -121,7 +121,7 @@ export function SearchScreen() {
             const qv = quote(full, defaultVariant(full), settings.value.defaultCondition, settings.value.price);
             return (
               <div key={card.id} class="item">
-                <button style={{ display: 'contents' }} onClick={() => void pick(card.id)}>
+                <button class="hit-area" onClick={() => void pick(card.id)}>
                   <CardImg card={full} />
                   <div class="main">
                     <b>{full.name}</b>
@@ -138,10 +138,10 @@ export function SearchScreen() {
                       {full.rarity && <span class="tag">{full.rarity}</span>}
                     </div>
                   </div>
-                  <div class="val">{formatMoney(qv.rawUnit, qv.currency)}</div>
+                  <div class="val">{qv.hasPrice ? formatMoney(qv.rawUnit, qv.currency) : <span class="muted small">no price</span>}</div>
                 </button>
                 {!replacing && (
-                  <button class="icon-btn" style={{ background: 'var(--surface-2)' }} onClick={() => void quickAdd(card.id)} aria-label={`Add ${full.name} to session`}>
+                  <button class="add" onClick={() => void quickAdd(card.id)} aria-label={`Add ${full.name} to session`}>
                     +
                   </button>
                 )}

@@ -123,7 +123,7 @@ export function SettingsScreen() {
 
       <div class="settings-group">
         <h2>Pricing</h2>
-        <div class="setting">
+        <div class="setting stack">
           <div class="lbl">
             Price source
             <small>TCGplayer (USD) from the Pokémon TCG API, or Cardmarket (EUR) via TCGdex</small>
@@ -144,7 +144,7 @@ export function SettingsScreen() {
           </div>
           <Num value={p.hitThreshold} step={0.25} label="Hit threshold" onChange={(v) => void updatePriceSettings({ hitThreshold: v })} />
         </div>
-        <div class="setting">
+        <div class="setting stack">
           <div class="lbl">Default condition</div>
           <div class="chips">
             {CONDITIONS.map((c) => (

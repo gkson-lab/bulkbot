@@ -5,7 +5,11 @@ import { mergePrices } from '../shared/normalize';
 import type { CardFull, CardPrices, CardRecord, CatalogManifest, SetInfo } from '../shared/types';
 import { db, kvGet, kvSet } from './db';
 
-export const DATA_BASE = new URL('data/', document.baseURI).href;
+/**
+ * Where the catalog + index live. Same origin by default; set VITE_DATA_BASE at build time to load
+ * them from another host (e.g. a Vercel/Netlify deploy reading the GitHub Pages data build).
+ */
+export const DATA_BASE = (import.meta.env.VITE_DATA_BASE as string | undefined)?.replace(/\/?$/, '/') ?? new URL('data/', document.baseURI).href;
 
 const cards = new Map<string, CardRecord>();
 const sets = new Map<string, SetInfo>();

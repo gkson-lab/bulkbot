@@ -592,6 +592,7 @@ select {
   gap: 8px;
 }
 .chip {
+  white-space: nowrap;
   min-height: 40px;
   padding: 0 14px;
   border-radius: 999px;
@@ -815,6 +816,7 @@ select.chip {
 }
 .list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 .item {
@@ -1254,4 +1256,29 @@ select.chip {
 .qf-search svg {
   width: 22px;
   height: 22px;
+}
+
+.setting.stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.item .hit-area {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+.item .add {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--accent);
 }

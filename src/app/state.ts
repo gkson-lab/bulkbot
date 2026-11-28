@@ -86,7 +86,7 @@ export interface ScanView {
 
 export function quoteFor(scan: Pick<ScanRec, 'cardId' | 'variant' | 'condition'>): PriceQuote {
   const card = getCard(scan.cardId);
-  if (!card) return { currency: settings.value.price.source === 'tcgplayer' ? 'USD' : 'EUR', estimated: false, rawUnit: 0, unit: 0, bulkFloored: false, isHit: false, rarityClass: 'common' };
+  if (!card) return { currency: settings.value.price.source === 'tcgplayer' ? 'USD' : 'EUR', estimated: false, rawUnit: 0, unit: 0, bulkFloored: false, isHit: false, rarityClass: 'common', hasPrice: false };
   return quote(card, scan.variant, scan.condition, settings.value.price);
 }
 

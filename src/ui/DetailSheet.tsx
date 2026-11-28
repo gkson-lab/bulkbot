@@ -118,7 +118,7 @@ function DetailInner({ scanId, cardId }: { scanId?: string; cardId?: string }) {
           <div class="price-cell main">
             <div>
               <span>{settings.value.price.source === 'tcgplayer' ? 'TCGplayer market' : 'Cardmarket trend'}{condition !== 'NM' ? ` · ${condition}` : ''}</span>
-              <b style={{ color: q.isHit ? 'var(--hit)' : undefined }}>{formatMoney(q.rawUnit, q.currency)}</b>
+              <b style={{ color: q.isHit ? 'var(--hit)' : undefined }}>{q.hasPrice ? formatMoney(q.rawUnit, q.currency) : 'No price yet'}</b>
               {q.estimated && <span class="est">est.</span>}
             </div>
             {q.bulkFloored && <span class="tag gold">bulk {formatMoney(q.unit, q.currency)}</span>}
@@ -157,7 +157,14 @@ function DetailInner({ scanId, cardId }: { scanId?: string; cardId?: string }) {
         <label>Printing</label>
         <div class="chips">
           {allFinishes
-            .filter((f) => finishes.includes(f) || f === variant.finish || (f === 'reverse' && card.set && ['dp', 'hgss', 'bw', 'xy', 'sm', 'swsh', 'sv', 'me', 'ex', 'wotc'].includes(card.set.era)) || ((f === 'pokeball' || f === 'masterball') && card.set?.era === 'sv'))
+            .filter(
+              (f) =>
+                finishes.includes(f) ||
+                f === variant.finish ||
+                // reverse holos exist from Legendary Collection (May 2002) on
+                (f === 'reverse' && (card.set?.releaseDate ?? '') >= '2002-05-24') ||
+                ((f === 'pokeball' || f === 'masterball') && (card.set?.era === 'sv' || card.set?.era === 'me')),
+            )
             .map((f) => (
               <button key={f} class="chip" aria-pressed={variant.finish === f} onClick={() => setFinish(f)}>
                 {FINISH_LABEL[f]}

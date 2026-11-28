@@ -25,7 +25,15 @@ export function loadEmbedder(onProgress?: (f: number) => void): Promise<void> {
       await tf.setBackend('cpu');
     }
     backendName = tf.getBackend();
-    model = await loadGraphModel(`${MODEL_BASE}model.json`, { onProgress });
+    // offline copy in IndexedDB (the service worker may not control the very first visit)
+    const key = `indexeddb://bulkbot-${MODEL_BASE.split('/').filter(Boolean).pop()}`;
+    try {
+      model = await loadGraphModel(key);
+      onProgress?.(1);
+    } catch {
+      model = await loadGraphModel(`${MODEL_BASE}model.json`, { onProgress });
+      void model.save(key).catch(() => undefined);
+    }
     // warm-up compiles the WebGL shaders so the first real scan is fast
     const warm = tf.tidy(() => {
       const r = model!.execute(tf.zeros([1, MODEL_H, MODEL_W, 3]));
