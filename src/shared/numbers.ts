@@ -19,8 +19,9 @@ export interface OcrNumber {
   raw: string;
 }
 
-const SLASH_RE = /(?<![A-Z0-9])([A-Z]{0,4})(\d{1,3})\s?[/|\\]\s?([A-Z]{0,4})(\d{2,3})(?!\d)/g;
-const PROMO_RE = /(?<![A-Z0-9])(SWSH|SM|XY|BW|DP|HGSS|SVP|MEP|NP)\s?(?:EN\s?)?(\d{1,3})(?!\d)/g;
+// no lookbehind: Safari < 16.4 can't parse it and the whole app would fail to load
+const SLASH_RE = /(?:^|[^A-Z0-9])([A-Z]{0,4})(\d{1,3})\s?[/|\\]\s?([A-Z]{0,4})(\d{2,3})(?!\d)/g;
+const PROMO_RE = /(?:^|[^A-Z0-9])(SWSH|SM|XY|BW|DP|HGSS|SVP|MEP|NP)\s?(?:EN\s?)?(\d{1,3})(?!\d)/g;
 
 /** Common OCR confusions inside numbers. */
 function fixDigits(s: string): string {
@@ -45,7 +46,7 @@ export function parseCardNumbers(text: string): OcrNumber[] {
   const out: OcrNumber[] = [];
   const up = text.toUpperCase().replace(/[\u2044\u2215]/g, '/');
   for (const m of up.matchAll(SLASH_RE)) {
-    const n = slashNumber(m[1], m[2], m[3], m[4], m[0]);
+    const n = slashNumber(m[1], m[2], m[3], m[4], m[0].trim());
     if (n) out.push(n);
   }
   // OCR sometimes misreads digits as letters; retry with common confusions fixed
@@ -60,7 +61,7 @@ export function parseCardNumbers(text: string): OcrNumber[] {
   for (const m of up.matchAll(PROMO_RE)) {
     const [, p, d] = m;
     const bare = p === 'SVP' || p === 'MEP' || p === 'NP';
-    out.push({ num: normalizeNumber((bare ? '' : p) + d), padded: d.length === 3, raw: m[0], total: bare ? p : undefined });
+    out.push({ num: normalizeNumber((bare ? '' : p) + d), padded: d.length === 3, raw: m[0].trim(), total: bare ? p : undefined });
   }
   return out;
 }
@@ -76,7 +77,7 @@ export function parseRegulationMark(text: string): string | undefined {
 
 /** Set code printed on SV-era cards right before the number: "PAL EN 123/193", "MEW EN 025/165". */
 export function parseSetCode(text: string): string | undefined {
-  const m = text.toUpperCase().match(/(?<![A-Z0-9])([A-Z0-9]{2,4})\s+EN\s+[A-Z]{0,2}\d{2,3}/);
+  const m = text.toUpperCase().match(/(?:^|[^A-Z0-9])([A-Z0-9]{2,4})\s+EN\s+[A-Z]{0,2}\d{2,3}/);
   return m?.[1];
 }
 
