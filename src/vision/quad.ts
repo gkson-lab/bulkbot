@@ -9,6 +9,7 @@
 import { orderQuad, quadArea, quadDelta, type Pt, type Quad } from './homography';
 
 export const CARD_ASPECT = 63 / 88; // 0.716
+const DEBUG_DETECT = typeof process !== 'undefined' && !!process.env?.DEBUG_DETECT;
 
 export interface Detection {
   quad: Quad;
@@ -229,7 +230,9 @@ function houghLines(e: Edges, maxLines: number, minVotes: number): Line[] {
   const diag = Math.ceil(Math.hypot(w, h));
   const R = 2 * diag + 1;
   const acc = new Float32Array(THETA_BINS * R);
-  const spread = 3;
+  // gradient directions are noisy (aliasing, blur, rounded corners): vote over +-5 degrees, tapered
+  const spread = 5;
+  const taper = [1, 0.9, 0.75, 0.55, 0.38, 0.22];
   // users point the camera at the card: votes near the frame center count more than far background
   const cx = w / 2;
   const cy = h / 2;
@@ -257,7 +260,7 @@ function houghLines(e: Edges, maxLines: number, minVotes: number): Line[] {
         else if (t >= THETA_BINS) t -= THETA_BINS;
         // the vote uses the (possibly wrapped) bin's own angle, so rho is consistent per bin
         const r = Math.round(x * COS[t] + y * SIN[t]) + diag;
-        acc[t * R + r] += cw * (d === 0 ? 1 : d === 1 || d === -1 ? 0.8 : 0.5);
+        acc[t * R + r] += cw * taper[d < 0 ? -d : d];
       }
     }
   }
@@ -445,6 +448,7 @@ export function detectFromEdges(edges: Edges, rgba: Uint8Array | Uint8ClampedArr
   const maxArea = (opts.maxAreaFrac ?? 0.97) * frameArea;
   const minSide = Math.sqrt(minArea * CARD_ASPECT);
   const lines = houghLines(edges, 36, Math.max(8, minSide * 0.25));
+  if (DEBUG_DETECT) console.log('lines', lines.length, lines.slice(0, 12).map((l) => `${((l.theta * 180) / Math.PI).toFixed(0)}deg r${l.rho.toFixed(0)} v${l.votes.toFixed(1)}`).join(' | '));
   if (lines.length < 4) return null;
 
   // near-parallel pairs, separated by at least a short card side

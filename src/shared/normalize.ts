@@ -301,6 +301,21 @@ export function fromTcgdexCard(c: TcgdexCard, setId = c.set.id): { card: CardRec
     if (variants.some((x) => x.finish === finish && x.edition === edition && !!x.stamped === stamped)) continue;
     variants.push({ finish, edition, stamped: stamped || undefined, tcg, cm, src: 'tcgdex' });
   }
+  // Many cards carry prices only at the card level (pricing.tcgplayer / pricing.cardmarket):
+  // fill variants that came without their own numbers.
+  if (c.pricing) {
+    for (const v of variants) {
+      if (v.finish === 'pokeball' || v.finish === 'masterball' || v.stamped) continue;
+      if (!v.tcg && c.pricing.tcgplayer) {
+        v.tcg = tcgdexTcgTier(c.pricing.tcgplayer, v.finish, v.edition === 'shadowless' ? 'unlimited' : v.edition);
+        if (v.tcg) tcgUpdated ??= (c.pricing.tcgplayer.updated as string | undefined)?.slice(0, 10);
+      }
+      if (!v.cm && c.pricing.cardmarket && v.edition === 'unlimited') {
+        v.cm = tcgdexCmTier(c.pricing.cardmarket, v.finish === 'reverse');
+        if (v.cm) cmUpdated ??= (c.pricing.cardmarket.updated as string | undefined)?.slice(0, 10);
+      }
+    }
+  }
   if (variants.length === 0 && c.variants) {
     const fin: Finish[] = [];
     if (c.variants.normal) fin.push('normal');
